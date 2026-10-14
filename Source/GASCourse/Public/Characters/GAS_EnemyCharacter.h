@@ -17,13 +17,23 @@ public:
 	AGAS_EnemyCharacter();
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual UAttributeSet* GetAttributeSet() const override;
+
+
+	//参数
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Crash|AI")
+	float AcceptanceRadius{500.f};
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Crash|AI")
+	float MinAttackDelay{.1f};
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Crash|AI")
+	float MaxAttackDelay{.5f};
+
 protected:
 	virtual void BeginPlay() override;
-	
+
 private:
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UAbilitySystemComponent>AbilitySystemComponent;
-	
+	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
+
 	UPROPERTY()
-	TObjectPtr<UAttributeSet>AttributeSet;
+	TObjectPtr<UAttributeSet> AttributeSet;
 };

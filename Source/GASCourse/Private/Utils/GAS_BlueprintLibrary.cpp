@@ -3,6 +3,9 @@
 
 #include "Utils/GAS_BlueprintLibrary.h"
 
+#include "Characters/GAS_BaseCharacter.h"
+#include "Kismet/GameplayStatics.h"
+
 EHitDirection UGAS_BlueprintLibrary::GetHitDirection(const FVector& TargetForward, const FVector& ToInstigator)
 {
 	const float Dot = FVector::DotProduct(TargetForward, ToInstigator);
@@ -34,4 +37,31 @@ FName UGAS_BlueprintLibrary::GetHitDirectionName(const EHitDirection& HitDirecti
 	case EHitDirection::Forward: return FName("Forward");
 	default: return FName("None");
 	}
+}
+
+FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(const UObject* WorldContextObject,
+	const FVector& Origin, const FName& Tag)
+{
+	//找带标签的最近actor
+	TArray<AActor*> ActorsWithTag;
+	UGameplayStatics::GetAllActorsWithTag(WorldContextObject, Tag, ActorsWithTag);
+	float ClosestDistance = TNumericLimits<float>::Max();
+	AActor* ClosestActor = nullptr;
+	for (auto actor : ActorsWithTag)
+	{
+		if (!IsValid(actor))continue;
+		AGAS_BaseCharacter* Agas_BaseCharacter = Cast<AGAS_BaseCharacter>(actor);
+		if (!IsValid(Agas_BaseCharacter) || !Agas_BaseCharacter->IsAlive())continue;
+		const float Distance = FVector::Dist(Origin, Agas_BaseCharacter->GetActorLocation());
+		if (Distance < ClosestDistance)
+		{
+			ClosestDistance = Distance;
+			ClosestActor = Agas_BaseCharacter;
+		}
+	}
+	//运行完循环得知最近的
+	FClosestActorWithTagResult ClosestActorWithTagResult;
+	ClosestActorWithTagResult.Distance = ClosestDistance;
+	ClosestActorWithTagResult.Actor = ClosestActor;
+	return ClosestActorWithTagResult;
 }

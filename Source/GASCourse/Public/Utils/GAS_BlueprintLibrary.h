@@ -40,4 +40,9 @@ public:
 
 	UFUNCTION(BlueprintPure)
 	static FName GetHitDirectionName(const EHitDirection& HitDirection);
+
+
+	UFUNCTION(BlueprintCallable)
+	static FClosestActorWithTagResult FindClosestActorWithTagResult(const UObject* WorldContextObject,
+	                                                                const FVector& Origin, const FName& Tag);
 };
