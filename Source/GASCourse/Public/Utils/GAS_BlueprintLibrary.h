@@ -1,0 +1,43 @@
+// YtsCreate
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+#include "GAS_BlueprintLibrary.generated.h"
+
+UENUM(BlueprintType)
+enum class EHitDirection:uint8
+{
+	Left,
+	Right,
+	Forward,
+	Back
+};
+
+USTRUCT(BlueprintType)
+struct FClosestActorWithTagResult
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite)
+	TWeakObjectPtr<AActor> Actor;
+
+	UPROPERTY(BlueprintReadWrite)
+	float Distance{0.f};
+};
+
+
+UCLASS()
+class GASCOURSE_API UGAS_BlueprintLibrary : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	//参数1：敌人当前面对的朝向、参数2：敌人和玩家之间的朝向
+	UFUNCTION(BlueprintPure)
+	static EHitDirection GetHitDirection(const FVector& TargetForward, const FVector& ToInstigator);
+
+	UFUNCTION(BlueprintPure)
+	static FName GetHitDirectionName(const EHitDirection& HitDirection);
+};

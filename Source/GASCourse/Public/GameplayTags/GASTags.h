@@ -1,0 +1,27 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include  "NativeGameplayTags.h"
+
+
+//声明这个Tag存在
+namespace GASTags
+{
+	namespace GASAbilities
+	{
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(Primary);
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(Secondary);
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(Tertiary);
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(ActivateOnGiven);
+	}
+
+	namespace Events
+	{
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(KillScore);
+
+		namespace Enemy
+		{
+			UE_DECLARE_GAMEPLAY_TAG_EXTERN(HitReact);
+		}
+	}
+}
