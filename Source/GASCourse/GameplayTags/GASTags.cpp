@@ -9,6 +9,11 @@ namespace GASTags
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Tertiary, "GASTags.GASAbilities.Tertiary", "Tag For the Tertiary")
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ActivateOnGiven, "GASTags.GASAbilities.ActivateOnGiven",
 		                               "Tag For the ActivateOnGiven")
+		namespace Enemy
+		{
+			UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attack, "GASTags.GASAbilities.Enemy.Attack",
+							   "Tag For the Attack")
+		}
 	}
 
 	namespace Events
@@ -18,6 +23,7 @@ namespace GASTags
 		namespace Enemy
 		{
 			UE_DEFINE_GAMEPLAY_TAG_COMMENT(HitReact, "GASTags.Events.Enemy.HitReact", "Tag For the HitReact")
+			UE_DEFINE_GAMEPLAY_TAG_COMMENT(EndAttack, "GASTags.Events.Enemy.EndAttack", "Tag For the EndAttack")
 		}
 	}
 }

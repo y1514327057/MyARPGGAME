@@ -49,6 +49,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Crash|Attributes")
 	void ResetAttribute();
 	
+	UFUNCTION(BlueprintImplementableEvent)
+	void RotateToTarget(AActor* RotateTarget);
+	
 protected:
 	void GiveStartupAbilities();
 	void InitializeAttributes() const;
