@@ -63,4 +63,6 @@ private:
 	
 	UFUNCTION()
 	void Attack();
+	
+	bool bSearchScheduled=false;
 };

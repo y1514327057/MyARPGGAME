@@ -25,24 +25,36 @@ void UGAS_SearchForTarget::ActivateAbility(const FGameplayAbilitySpecHandle Hand
                                            const FGameplayEventData* TriggerEventData)
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
-	
+
 	//Cache BaseChacterEnemy && AIController
 	OwningEnemy = Cast<AGAS_EnemyCharacter>(GetAvatarActorFromActorInfo());
 	check(OwningEnemy.IsValid());
 	OwningAIController = Cast<AAIController>(OwningEnemy->GetController());
 	check(OwningAIController.IsValid());
-	//First Init To Search
-	StartSearch();
+
 	//Wait for attack event
 	WaitGameplayEventTask = UWaitGameplayEvent::WaitGameplayEventToActorProxy(
 		GetAvatarActorFromActorInfo(), GASTags::Events::Enemy::EndAttack);
 	WaitGameplayEventTask->EventReceived.AddDynamic(this, &ThisClass::EndAttackEventReceived);
 	WaitGameplayEventTask->StartActivation();
+	
+	//First Init To Search
+	StartSearch();
 }
 
 
 void UGAS_SearchForTarget::StartSearch()
 {
+	if (bSearchScheduled)
+	{
+		return;
+	}
+	if (!OwningEnemy.IsValid() ||
+		!OwningEnemy->IsAlive())
+	{
+		return;
+	}
+    bSearchScheduled = true;
 	if (bDrawDebugs)GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, FString::Printf(TEXT("Search For Target")));
 	if (!OwningEnemy.IsValid())return;
 	const float SearchDelay = FMath::RandRange(OwningEnemy->MinAttackDelay, OwningEnemy->MaxAttackDelay);
@@ -58,6 +70,10 @@ void UGAS_SearchForTarget::EndAttackEventReceived(FGameplayEventData Payload)
 
 void UGAS_SearchForTarget::Search()
 {
+	// 必须放在函数最前面。
+	bSearchScheduled = false;
+	SearchForTargetEventTask = nullptr;
+	
 	FVector SearchOrigin = GetAvatarActorFromActorInfo()->GetActorLocation();
 	FClosestActorWithTagResult FindClosestActorWithTagResult = UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 		this, SearchOrigin, GASCourseTags::Player);
@@ -71,35 +87,60 @@ void UGAS_SearchForTarget::Search()
 	if (!TargetBaseCharacter->IsAlive())
 	{
 		StartSearch();
+		return;
 	}
-	else
-	{
-		MovetoTargetAndAttack();
-	}
+	MovetoTargetAndAttack();
 	//Move to target && attack
 }
 
 void UGAS_SearchForTarget::MovetoTargetAndAttack()
 {
-	if (!OwningEnemy.IsValid() || !OwningAIController.IsValid()||!TargetBaseCharacter->IsAlive())
+	if (!OwningEnemy.IsValid() || !OwningAIController.IsValid() )
 	{
-		StartSearch();
+		UE_LOG(LogTemp, Error,
+		 TEXT("Move stopped: Enemy or Controller invalid"));
 		return;
 	}
 	if (!OwningEnemy->IsAlive())
 	{
 		return;
 	}
-	
+	if (!TargetBaseCharacter.IsValid() ||
+		 !TargetBaseCharacter->IsAlive())
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("Move cancelled: Target invalid or dead"));
+
+		StartSearch();
+		return;
+	}
 	MoveToLocationOrActor = UAITask_MoveTo::AIMoveTo(OwningAIController.Get(), FVector(), TargetBaseCharacter.Get(),
 	                                                 OwningEnemy->AcceptanceRadius);
 	MoveToLocationOrActor->OnMoveTaskFinished.AddUObject(this, &ThisClass::AttackTarget);
 	//任务满足条件时进行移动
-	MoveToLocationOrActor->ConditionalPerformMove();
+	// MoveToLocationOrActor->ConditionalPerformMove();
+	MoveToLocationOrActor->ReadyForActivation();
 }
 
 void UGAS_SearchForTarget::AttackTarget(TEnumAsByte<EPathFollowingResult::Type> Result, AAIController* AIController)
 {
+	if (!OwningEnemy.IsValid() ||
+	   !OwningEnemy->IsAlive())
+	{
+		return;
+	}
+
+	if (!TargetBaseCharacter.IsValid() ||
+		!TargetBaseCharacter->IsAlive())
+	{
+		StartSearch();
+		return;
+	}
+	if (Result != EPathFollowingResult::Success)
+	{
+		StartSearch();
+		return;
+	}
 	OwningEnemy->RotateToTarget(TargetBaseCharacter.Get());
 	AttackEventTask = UAbilityTask_WaitDelay::WaitDelay(this, OwningEnemy->GetTimelineLength());
 	AttackEventTask->OnFinish.AddDynamic(this, &UGAS_SearchForTarget::Attack);
@@ -108,6 +149,22 @@ void UGAS_SearchForTarget::AttackTarget(TEnumAsByte<EPathFollowingResult::Type> 
 
 void UGAS_SearchForTarget::Attack()
 {
+	if (!OwningEnemy.IsValid() ||
+	!OwningEnemy->IsAlive())
+	{
+		return;
+	}
+
+	if (!TargetBaseCharacter.IsValid() ||
+		!TargetBaseCharacter->IsAlive())
+	{
+		StartSearch();
+		return;
+	}
 	const FGameplayTag AttackTag = GASTags::GASAbilities::Enemy::Attack;
-	GetAbilitySystemComponentFromActorInfo()->TryActivateAbilitiesByTag(AttackTag.GetSingleTagContainer());
+	bool bTryActivateAbilitiesByTag = GetAbilitySystemComponentFromActorInfo()->TryActivateAbilitiesByTag(AttackTag.GetSingleTagContainer());
+	if (bTryActivateAbilitiesByTag)
+	{
+		StartSearch();
+	}
 }
