@@ -3,9 +3,11 @@
 
 #include "Utils/GAS_BlueprintLibrary.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitiySystem/GAS_AttributeSet.h"
 #include "Characters/GAS_BaseCharacter.h"
 #include "Characters/GAS_PlayerCharacter.h"
+#include "GameplayTags/GASTags.h"
 #include "Kismet/GameplayStatics.h"
 
 EHitDirection UGAS_BlueprintLibrary::GetHitDirection(const FVector& TargetForward, const FVector& ToInstigator)
@@ -69,7 +71,7 @@ FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 }
 
 void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
-                                                    const FGameplayEventData& Payload, const FGameplayTag& Tag,
+                                                    const FGameplayEventData& Payload, const FGameplayTag& DamageTag,
                                                     float Damage)
 {
 	AGAS_PlayerCharacter* PlayerCharacter = Cast<AGAS_PlayerCharacter>(Target);
@@ -77,10 +79,18 @@ void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubcl
 	if (!PlayerCharacter->IsAlive())return;
 	UGAS_AttributeSet* Attributes = Cast<UGAS_AttributeSet>(PlayerCharacter->GetAttributeSet());
 	if (!Attributes)return;
+
+	const bool bLethal = Attributes->GetHealth() - Damage <= 0.0f;
+	//HitReact Or Death
+	const FGameplayTag EventTag = bLethal ? GASTags::Events::Player::Death : GASTags::Events::Player::HitReact;
+
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerCharacter, EventTag, Payload);
 	
-	const bool bLethal=Attributes->GetHealth()-Damage<=0.0f;
-	if (bLethal)
-	{
-		//hitreact OR death
-	}
+	UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();
+	if (!TargetASC)return;
+	FGameplayEffectContextHandle GameplayEffectContextHandle = TargetASC->MakeEffectContext();
+	FGameplayEffectSpecHandle GameplayEffectSpecHandle = TargetASC->MakeOutgoingSpec(DamageEffect,1.f, GameplayEffectContextHandle);
+	
+	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(GameplayEffectSpecHandle, DamageTag, -Damage);
+	TargetASC->ApplyGameplayEffectSpecToSelf(*GameplayEffectSpecHandle.Data.Get());
 }

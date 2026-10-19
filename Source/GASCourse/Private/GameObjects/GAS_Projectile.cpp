@@ -8,6 +8,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayTags/GASTags.h"
+#include "Utils/GAS_BlueprintLibrary.h"
 
 // Sets default values
 AGAS_Projectile::AGAS_Projectile()
@@ -16,7 +17,7 @@ AGAS_Projectile::AGAS_Projectile()
 	PrimaryActorTick.bCanEverTick = false;
 	//配置组件
 	ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>("ProjectileMovementComponent");
-	
+
 	bReplicates = true;
 }
 
@@ -30,16 +31,21 @@ void AGAS_Projectile::NotifyActorBeginOverlap(AActor* OtherActor)
 	UAbilitySystemComponent* AbilitySystemComponent = PlayerCharacter->GetAbilitySystemComponent();
 	if (!IsValid(AbilitySystemComponent) || !HasAuthority())return;
 
+	FGameplayEventData Payload;
+	Payload.Instigator = GetOwner();
+	Payload.Target = PlayerCharacter;
+	UGAS_BlueprintLibrary::SendDamageEventToPlayer(PlayerCharacter, DamageEffect, Payload,
+	                                               GASTags::SetByCaller::Projectile, Damage);
 	//Apply GameEffect
-	FGameplayEffectContextHandle GameplayEffectContextHandle = AbilitySystemComponent->MakeEffectContext();
-	FGameplayEffectSpecHandle GameplayEffectSpecHandle = AbilitySystemComponent->MakeOutgoingSpec(
-		DamageEffect, 1.f, GameplayEffectContextHandle);
-	
-	//Before apply the effect first to assign tag for spechandle
-	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(GameplayEffectSpecHandle,GASTags::SetByCaller::Projectile,Damage);
-	
-	//Shared Ptr need to get origin ptr of spec && use * to dereference
-	AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*GameplayEffectSpecHandle.Data.Get());
+	// FGameplayEffectContextHandle GameplayEffectContextHandle = AbilitySystemComponent->MakeEffectContext();
+	// FGameplayEffectSpecHandle GameplayEffectSpecHandle = AbilitySystemComponent->MakeOutgoingSpec(
+	// 	DamageEffect, 1.f, GameplayEffectContextHandle);
+	//
+	// //Before apply the effect first to assign tag for spechandle
+	// UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(GameplayEffectSpecHandle,GASTags::SetByCaller::Projectile,Damage);
+	//
+	// //Shared Ptr need to get origin ptr of spec && use * to dereference
+	// AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*GameplayEffectSpecHandle.Data.Get());
 
 	SpawnImpactEffect();
 	Destroy();

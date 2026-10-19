@@ -6,6 +6,10 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "GAS_BlueprintLibrary.generated.h"
 
+struct FGameplayTag;
+struct FGameplayEventData;
+class UGameplayEffect;
+
 UENUM(BlueprintType)
 enum class EHitDirection:uint8
 {
@@ -46,7 +50,7 @@ public:
 	static FClosestActorWithTagResult FindClosestActorWithTagResult(const UObject* WorldContextObject,
 	                                                                const FVector& Origin, const FName& Tag);
 
-
+	UFUNCTION(BlueprintCallable)
 	static void SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
 	                                    const FGameplayEventData& Payload, const FGameplayTag& Tag, float Damage);
 };
