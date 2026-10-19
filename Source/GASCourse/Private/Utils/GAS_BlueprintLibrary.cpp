@@ -3,7 +3,9 @@
 
 #include "Utils/GAS_BlueprintLibrary.h"
 
+#include "AbilitiySystem/GAS_AttributeSet.h"
 #include "Characters/GAS_BaseCharacter.h"
+#include "Characters/GAS_PlayerCharacter.h"
 #include "Kismet/GameplayStatics.h"
 
 EHitDirection UGAS_BlueprintLibrary::GetHitDirection(const FVector& TargetForward, const FVector& ToInstigator)
@@ -64,4 +66,21 @@ FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 	ClosestActorWithTagResult.Distance = ClosestDistance;
 	ClosestActorWithTagResult.Actor = ClosestActor;
 	return ClosestActorWithTagResult;
+}
+
+void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
+                                                    const FGameplayEventData& Payload, const FGameplayTag& Tag,
+                                                    float Damage)
+{
+	AGAS_PlayerCharacter* PlayerCharacter = Cast<AGAS_PlayerCharacter>(Target);
+	if (!PlayerCharacter)return;
+	if (!PlayerCharacter->IsAlive())return;
+	UGAS_AttributeSet* Attributes = Cast<UGAS_AttributeSet>(PlayerCharacter->GetAttributeSet());
+	if (!Attributes)return;
+	
+	const bool bLethal=Attributes->GetHealth()-Damage<=0.0f;
+	if (bLethal)
+	{
+		//hitreact OR death
+	}
 }

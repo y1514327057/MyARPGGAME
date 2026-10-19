@@ -2,6 +2,12 @@
 
 namespace GASTags
 {
+	namespace SetByCaller
+	{
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Projectile, "GASTags.SetByCaller.Projectile", "Tag For the Projectile")
+	}
+
+	
 	namespace GASAbilities
 	{
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Primary, "GASTags.GASAbilities.Primary", "Tag For the Primary")
@@ -24,6 +30,7 @@ namespace GASTags
 		{
 			UE_DEFINE_GAMEPLAY_TAG_COMMENT(HitReact, "GASTags.Events.Enemy.HitReact", "Tag For the HitReact")
 			UE_DEFINE_GAMEPLAY_TAG_COMMENT(EndAttack, "GASTags.Events.Enemy.EndAttack", "Tag For the EndAttack")
+			UE_DEFINE_GAMEPLAY_TAG_COMMENT(MeleeTraceHit, "GASTags.Events.Enemy.MeleeTraceHit", "Tag For the MeleeTraceHit")
 		}
 	}
 }

@@ -3,9 +3,11 @@
 
 #include "GameObjects/GAS_Projectile.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
 #include "Characters/GAS_PlayerCharacter.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "AbilitySystemComponent.h"
+#include "GameplayTags/GASTags.h"
 
 // Sets default values
 AGAS_Projectile::AGAS_Projectile()
@@ -32,9 +34,13 @@ void AGAS_Projectile::NotifyActorBeginOverlap(AActor* OtherActor)
 	FGameplayEffectContextHandle GameplayEffectContextHandle = AbilitySystemComponent->MakeEffectContext();
 	FGameplayEffectSpecHandle GameplayEffectSpecHandle = AbilitySystemComponent->MakeOutgoingSpec(
 		DamageEffect, 1.f, GameplayEffectContextHandle);
+	
+	//Before apply the effect first to assign tag for spechandle
+	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(GameplayEffectSpecHandle,GASTags::SetByCaller::Projectile,Damage);
+	
 	//Shared Ptr need to get origin ptr of spec && use * to dereference
 	AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*GameplayEffectSpecHandle.Data.Get());
 
-	
+	SpawnImpactEffect();
 	Destroy();
 }
