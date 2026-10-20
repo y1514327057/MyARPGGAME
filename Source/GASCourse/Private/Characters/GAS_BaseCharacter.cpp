@@ -5,6 +5,7 @@
 
 #include "AbilitySystemComponent.h"
 #include "GameplayAbilitySpec.h"
+#include "AbilitiySystem/Abilities/Enemy/GAS_SearchForTarget.h"
 #include "Net/UnrealNetwork.h"
 
 
@@ -86,6 +87,7 @@ void AGAS_BaseCharacter::HandleDeath()
 }
 
 void AGAS_BaseCharacter::HandleRespawn()
-{
+{ 
+	UE_LOG(LogTemp, Warning, TEXT("HandleRespawn called"));
 	bAlive = true;
 }

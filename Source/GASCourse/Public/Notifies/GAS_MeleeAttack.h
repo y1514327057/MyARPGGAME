@@ -21,7 +21,7 @@ public:
 
 private:
 	UPROPERTY(EditAnywhere, Category = "Crash|Debugs")
-	bool bDrawDebugs = true;
+	bool bDrawDebugs = false;
 	
 	UPROPERTY(EditAnywhere, Category = "Crash|Socket")
 	FName SocketName{"FX_Trail_01_R"};

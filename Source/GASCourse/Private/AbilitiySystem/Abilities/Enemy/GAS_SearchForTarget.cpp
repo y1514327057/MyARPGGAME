@@ -32,29 +32,33 @@ void UGAS_SearchForTarget::ActivateAbility(const FGameplayAbilitySpecHandle Hand
 	OwningAIController = Cast<AAIController>(OwningEnemy->GetController());
 	check(OwningAIController.IsValid());
 
+	//First Init To Search
+	StartSearch();
+
 	//Wait for attack event
 	WaitGameplayEventTask = UWaitGameplayEvent::WaitGameplayEventToActorProxy(
 		GetAvatarActorFromActorInfo(), GASTags::Events::Enemy::EndAttack);
 	WaitGameplayEventTask->EventReceived.AddDynamic(this, &ThisClass::EndAttackEventReceived);
 	WaitGameplayEventTask->StartActivation();
-	
-	//First Init To Search
-	StartSearch();
 }
 
 
 void UGAS_SearchForTarget::StartSearch()
 {
-	if (bSearchScheduled)
-	{
-		return;
-	}
+	// if (bSearchScheduled)
+	// {
+	// 	return;
+	// }
+	UE_LOG(LogTemp, Warning, TEXT("StartSearch called, IsAlive=%d"),
+	       OwningEnemy.IsValid() && OwningEnemy->IsAlive());
+	
 	if (!OwningEnemy.IsValid() ||
 		!OwningEnemy->IsAlive())
 	{
+		UE_LOG(LogTemp, Warning, TEXT("StartSearch returned: enemy invalid or dead"));
 		return;
 	}
-    bSearchScheduled = true;
+	// bSearchScheduled = true;
 	if (bDrawDebugs)GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, FString::Printf(TEXT("Search For Target")));
 	if (!OwningEnemy.IsValid())return;
 	const float SearchDelay = FMath::RandRange(OwningEnemy->MinAttackDelay, OwningEnemy->MaxAttackDelay);
@@ -65,15 +69,17 @@ void UGAS_SearchForTarget::StartSearch()
 
 void UGAS_SearchForTarget::EndAttackEventReceived(FGameplayEventData Payload)
 {
+	UE_LOG(LogTemp, Warning, TEXT("EndAttack received, IsAlive=%d"),
+	       OwningEnemy.IsValid() && OwningEnemy->IsAlive());
 	StartSearch();
 }
 
 void UGAS_SearchForTarget::Search()
 {
 	// 必须放在函数最前面。
-	bSearchScheduled = false;
+	// bSearchScheduled = false;
 	SearchForTargetEventTask = nullptr;
-	
+
 	FVector SearchOrigin = GetAvatarActorFromActorInfo()->GetActorLocation();
 	FClosestActorWithTagResult FindClosestActorWithTagResult = UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 		this, SearchOrigin, GASCourseTags::Player);
@@ -95,10 +101,10 @@ void UGAS_SearchForTarget::Search()
 
 void UGAS_SearchForTarget::MovetoTargetAndAttack()
 {
-	if (!OwningEnemy.IsValid() || !OwningAIController.IsValid() )
+	if (!OwningEnemy.IsValid() || !OwningAIController.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-		 TEXT("Move stopped: Enemy or Controller invalid"));
+		       TEXT("Move stopped: Enemy or Controller invalid"));
 		return;
 	}
 	if (!OwningEnemy->IsAlive())
@@ -106,10 +112,10 @@ void UGAS_SearchForTarget::MovetoTargetAndAttack()
 		return;
 	}
 	if (!TargetBaseCharacter.IsValid() ||
-		 !TargetBaseCharacter->IsAlive())
+		!TargetBaseCharacter->IsAlive())
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("Move cancelled: Target invalid or dead"));
+		       TEXT("Move cancelled: Target invalid or dead"));
 
 		StartSearch();
 		return;
@@ -125,7 +131,7 @@ void UGAS_SearchForTarget::MovetoTargetAndAttack()
 void UGAS_SearchForTarget::AttackTarget(TEnumAsByte<EPathFollowingResult::Type> Result, AAIController* AIController)
 {
 	if (!OwningEnemy.IsValid() ||
-	   !OwningEnemy->IsAlive())
+		!OwningEnemy->IsAlive())
 	{
 		return;
 	}
@@ -150,7 +156,7 @@ void UGAS_SearchForTarget::AttackTarget(TEnumAsByte<EPathFollowingResult::Type> 
 void UGAS_SearchForTarget::Attack()
 {
 	if (!OwningEnemy.IsValid() ||
-	!OwningEnemy->IsAlive())
+		!OwningEnemy->IsAlive())
 	{
 		return;
 	}
@@ -162,8 +168,10 @@ void UGAS_SearchForTarget::Attack()
 		return;
 	}
 	const FGameplayTag AttackTag = GASTags::GASAbilities::Enemy::Attack;
-	bool bTryActivateAbilitiesByTag = GetAbilitySystemComponentFromActorInfo()->TryActivateAbilitiesByTag(AttackTag.GetSingleTagContainer());
-	if (bTryActivateAbilitiesByTag)
+	bool bTryActivateAbilitiesByTag = GetAbilitySystemComponentFromActorInfo()->TryActivateAbilitiesByTag(
+		AttackTag.GetSingleTagContainer());
+	//BUG修复 这里不能是只有攻击成功时才寻找
+	if (!bTryActivateAbilitiesByTag)
 	{
 		StartSearch();
 	}

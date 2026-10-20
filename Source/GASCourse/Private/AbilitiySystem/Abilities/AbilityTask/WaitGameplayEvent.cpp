@@ -9,7 +9,7 @@ UWaitGameplayEvent* UWaitGameplayEvent::WaitGameplayEventToActorProxy(AActor* Ta
 	UWaitGameplayEvent* MyObj = NewObject<UWaitGameplayEvent>();
 	MyObj->SetAbilityActor(TargetActor);
 	MyObj->Tag = EventTag;
-	MyObj->OnlyTriggerOnce = false;
+	MyObj->OnlyTriggerOnce = OnlyTriggerOnce;
 	MyObj->OnlyMatchExact = OnlyMatchExact;
 	return MyObj;
 }
