@@ -50,4 +50,6 @@ private:
 	void Tertiary();
 	
 	void ActivateAbility(const FGameplayTag &Ability) const;
+	
+	bool IsAlive() const;
 };

@@ -52,5 +52,5 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	static void SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
-	                                    const FGameplayEventData& Payload, const FGameplayTag& Tag, float Damage);
+	                                    UPARAM(ref) FGameplayEventData& Payload, const FGameplayTag& Tag, float Damage,UObject*OptionalParticleSystem=nullptr);
 };

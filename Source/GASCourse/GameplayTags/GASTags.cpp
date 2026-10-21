@@ -30,7 +30,7 @@ namespace GASTags
 		namespace Player
 		{
 			UE_DEFINE_GAMEPLAY_TAG_COMMENT(HitReact, "GASTags.Events.Player.HitReact", "Tag For the HitReact")
-			UE_DEFINE_GAMEPLAY_TAG_COMMENT(Death, "GASTags.Events.Player.HitReact", "Tag For the Death")
+			UE_DEFINE_GAMEPLAY_TAG_COMMENT(Death, "GASTags.Events.Player.Death", "Tag For the Death")
 		}
 
 		namespace Enemy

@@ -71,8 +71,8 @@ FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 }
 
 void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
-                                                    const FGameplayEventData& Payload, const FGameplayTag& DamageTag,
-                                                    float Damage)
+                                                   FGameplayEventData& Payload, const FGameplayTag& DamageTag,
+                                                    float Damage,UObject*OptionalParticleSystem)
 {
 	AGAS_PlayerCharacter* PlayerCharacter = Cast<AGAS_PlayerCharacter>(Target);
 	if (!PlayerCharacter)return;
@@ -84,6 +84,8 @@ void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubcl
 	//HitReact Or Death
 	const FGameplayTag EventTag = bLethal ? GASTags::Events::Player::Death : GASTags::Events::Player::HitReact;
 
+	Payload.OptionalObject=OptionalParticleSystem;
+	
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerCharacter, EventTag, Payload);
 	
 	UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();

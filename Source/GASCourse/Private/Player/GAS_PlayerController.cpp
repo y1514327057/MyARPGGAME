@@ -7,6 +7,8 @@
 #include "AbilitySystemComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Characters/GAS_BaseCharacter.h"
+#include "Characters/GAS_PlayerCharacter.h"
 #include "GameFramework/Character.h"
 #include "GameplayTags/GASTags.h"
 
@@ -43,18 +45,21 @@ void AGAS_PlayerController::SetupInputComponent()
 
 void AGAS_PlayerController::Jump()
 {
+	if (!IsAlive())return; 
 	if (!IsValid(GetCharacter()))return;
 	GetCharacter()->Jump();
 }
 
 void AGAS_PlayerController::StopJump()
 {
+	if (!IsAlive())return; 
 	if (!IsValid(GetCharacter()))return;
 	GetCharacter()->StopJumping();
 }
 
 void AGAS_PlayerController::Move(const FInputActionValue& Value)
 {
+	if (!IsAlive())return; 
 	if (!IsValid(GetPawn()))return;
 	const FVector2D MovementVector = Value.Get<FVector2D>();
 	//Find which way is forward 
@@ -93,7 +98,15 @@ void AGAS_PlayerController::Tertiary()
 //按Tag激活能力
 void AGAS_PlayerController::ActivateAbility(const FGameplayTag& Ability) const
 {
+	if (!IsAlive())return; 
 	UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn());
 	if (!IsValid(ASC))return;
 	ASC->TryActivateAbilitiesByTag(Ability.GetSingleTagContainer());
+}
+
+bool AGAS_PlayerController::IsAlive() const
+{
+	AGAS_BaseCharacter* Agas_BaseCharacter = Cast<AGAS_BaseCharacter>(GetPawn());
+	if (!IsValid(Agas_BaseCharacter))return false;
+	return Agas_BaseCharacter->IsAlive();
 }
