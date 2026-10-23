@@ -45,21 +45,11 @@ void UGAS_SearchForTarget::ActivateAbility(const FGameplayAbilitySpecHandle Hand
 
 void UGAS_SearchForTarget::StartSearch()
 {
-	// if (bSearchScheduled)
-	// {
-	// 	return;
-	// }
-	UE_LOG(LogTemp, Warning, TEXT("StartSearch called, IsAlive=%d"),
-	       OwningEnemy.IsValid() && OwningEnemy->IsAlive());
-	
 	if (!OwningEnemy.IsValid() ||
 		!OwningEnemy->IsAlive())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("StartSearch returned: enemy invalid or dead"));
 		return;
 	}
-	// bSearchScheduled = true;
-	if (bDrawDebugs)GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, FString::Printf(TEXT("Search For Target")));
 	if (!OwningEnemy.IsValid())return;
 	const float SearchDelay = FMath::RandRange(OwningEnemy->MinAttackDelay, OwningEnemy->MaxAttackDelay);
 	SearchForTargetEventTask = UAbilityTask_WaitDelay::WaitDelay(this, SearchDelay);
@@ -69,8 +59,6 @@ void UGAS_SearchForTarget::StartSearch()
 
 void UGAS_SearchForTarget::EndAttackEventReceived(FGameplayEventData Payload)
 {
-	UE_LOG(LogTemp, Warning, TEXT("EndAttack received, IsAlive=%d"),
-	       OwningEnemy.IsValid() && OwningEnemy->IsAlive());
 	StartSearch();
 }
 
@@ -103,8 +91,6 @@ void UGAS_SearchForTarget::MovetoTargetAndAttack()
 {
 	if (!OwningEnemy.IsValid() || !OwningAIController.IsValid())
 	{
-		UE_LOG(LogTemp, Error,
-		       TEXT("Move stopped: Enemy or Controller invalid"));
 		return;
 	}
 	if (!OwningEnemy->IsAlive())
@@ -114,9 +100,6 @@ void UGAS_SearchForTarget::MovetoTargetAndAttack()
 	if (!TargetBaseCharacter.IsValid() ||
 		!TargetBaseCharacter->IsAlive())
 	{
-		UE_LOG(LogTemp, Warning,
-		       TEXT("Move cancelled: Target invalid or dead"));
-
 		StartSearch();
 		return;
 	}

@@ -4,9 +4,11 @@
 #include "Utils/GAS_BlueprintLibrary.h"
 
 #include "AbilitySystemBlueprintLibrary.h"
+#include "AssetTypeCategories.h"
 #include "AbilitiySystem/GAS_AttributeSet.h"
 #include "Characters/GAS_BaseCharacter.h"
 #include "Characters/GAS_PlayerCharacter.h"
+#include "Engine/OverlapResult.h"
 #include "GameplayTags/GASTags.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -71,8 +73,8 @@ FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 }
 
 void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
-                                                   FGameplayEventData& Payload, const FGameplayTag& DamageTag,
-                                                    float Damage,UObject*OptionalParticleSystem)
+                                                    FGameplayEventData& Payload, const FGameplayTag& DamageTag,
+                                                    float Damage, UObject* OptionalParticleSystem)
 {
 	AGAS_PlayerCharacter* PlayerCharacter = Cast<AGAS_PlayerCharacter>(Target);
 	if (!PlayerCharacter)return;
@@ -84,15 +86,136 @@ void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubcl
 	//HitReact Or Death
 	const FGameplayTag EventTag = bLethal ? GASTags::Events::Player::Death : GASTags::Events::Player::HitReact;
 
-	Payload.OptionalObject=OptionalParticleSystem;
-	
+	Payload.OptionalObject = OptionalParticleSystem;
+
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerCharacter, EventTag, Payload);
-	
+
 	UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();
 	if (!TargetASC)return;
 	FGameplayEffectContextHandle GameplayEffectContextHandle = TargetASC->MakeEffectContext();
-	FGameplayEffectSpecHandle GameplayEffectSpecHandle = TargetASC->MakeOutgoingSpec(DamageEffect,1.f, GameplayEffectContextHandle);
-	
+	FGameplayEffectSpecHandle GameplayEffectSpecHandle = TargetASC->MakeOutgoingSpec(
+		DamageEffect, 1.f, GameplayEffectContextHandle);
+
 	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(GameplayEffectSpecHandle, DamageTag, -Damage);
 	TargetASC->ApplyGameplayEffectSpecToSelf(*GameplayEffectSpecHandle.Data.Get());
+}
+
+TArray<AActor*> UGAS_BlueprintLibrary::HitBoxOverlapTest(AActor* AvatarActor, float HitBoxRadius,
+                                                         float HitBoxForwardOffset, float HitBoxElevationOffset,
+                                                         bool bDrawDebugs)
+{
+	//忽略数组
+	TArray<AActor*> ActorsIgnore;
+	ActorsIgnore.Add(AvatarActor);
+	//查询碰撞参数
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActors(ActorsIgnore);
+	//碰撞相应规则
+	FCollisionResponseParams ResponseParams;
+	ResponseParams.CollisionResponse.SetAllChannels(ECR_Ignore);
+	ResponseParams.CollisionResponse.SetResponse(ECC_Pawn, ECR_Block);
+	//保存检测结果
+	TArray<FOverlapResult> OverlapResults;
+	FCollisionShape Shape = FCollisionShape::MakeSphere(HitBoxRadius);
+	//计算Debug球的位置  偏移量+球心
+	const FVector Forward = AvatarActor->GetActorForwardVector() * HitBoxForwardOffset;
+	const FVector HitBoxLocation = AvatarActor->GetActorLocation() + Forward + FVector(
+		0.f, 0.f, HitBoxElevationOffset);
+	//碰撞检测  ->放到结果里面
+	UWorld* World = GEngine->GetWorldFromContextObject(AvatarActor, EGetWorldErrorMode::ReturnNull);
+	if (!IsValid(World))return {};
+	World->OverlapMultiByChannel(OverlapResults, HitBoxLocation, FQuat::Identity, ECC_Visibility, Shape,
+	                             QueryParams, ResponseParams);
+
+	TArray<AActor*> ActorsHit;
+	for (const FOverlapResult& Result : OverlapResults)
+	{
+		//转换成基类角色
+		AGAS_BaseCharacter* Agas_BaseCharacter = Cast<AGAS_BaseCharacter>(Result.GetActor());
+		if (!IsValid(Agas_BaseCharacter))continue;
+		if (!Agas_BaseCharacter)continue;
+		ActorsHit.AddUnique(Agas_BaseCharacter);
+	}
+	if (bDrawDebugs)
+	{
+		DrawDebugSphere(World, HitBoxLocation, HitBoxRadius, 30, FColor::Green, false, false);
+		DrawHitBoxOverlapDeubgSpheres(AvatarActor, OverlapResults, HitBoxLocation, HitBoxRadius, bDrawDebugs);
+	}
+	return ActorsHit;
+}
+
+//受击命中的敌人
+void UGAS_BlueprintLibrary::DrawHitBoxOverlapDeubgSpheres(const UObject* WorldContextObject,
+                                                          const TArray<FOverlapResult>& OverlapResults,
+                                                          const FVector& HitBoxLocation,
+                                                          const float HitBoxRadius,
+                                                          bool bDrawDebugs)
+
+{
+	auto World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull);
+	if (!IsValid(World))return;
+
+
+	if (bDrawDebugs)
+	{
+		for (const FOverlapResult& Result : OverlapResults)
+		{
+			FVector DebugLocation = Result.GetActor()->GetActorLocation();
+			DebugLocation.Z += 100.f;
+			DrawDebugSphere(World, DebugLocation, 30.f, 10, FColor::Green, false, 3.f);
+		}
+	}
+}
+
+TArray<AActor*> UGAS_BlueprintLibrary::ApplyKnockback(AActor* AvatarActor, const TArray<AActor*>& HitActors,
+                                                      float InnerRadius,
+                                                      float OuterRadius, float LaunchForceMagnitude,
+                                                      float RotationAngle,
+                                                      bool bDrawDebugs)
+{
+	for (auto& HitActor : HitActors)
+	{
+		ACharacter* HitCharacter = Cast<ACharacter>(HitActor);
+		if (!IsValid(HitCharacter) || !IsValid(AvatarActor))return {};
+		const FVector HitCharacterLocation = HitCharacter->GetActorLocation();
+		const FVector AvatarLocation = AvatarActor->GetActorLocation();
+		//角色->敌人
+		const FVector ToTarget = HitCharacterLocation - AvatarLocation;
+		const float Distance = FVector::Dist(HitCharacterLocation, AvatarLocation);
+
+		float LaunchForce = 0.f;
+		if (Distance > OuterRadius)continue;
+		if (Distance <= InnerRadius)
+		{
+			LaunchForce = LaunchForceMagnitude;
+		}
+		else
+		{
+			const FVector2D FallofRange(InnerRadius, OuterRadius); //input x
+			const FVector2D LaunchForceRange(LaunchForceMagnitude, 0.f); //input y
+			LaunchForce = FMath::GetMappedRangeValueClamped(FallofRange, LaunchForceRange, Distance);
+		}
+
+		if (bDrawDebugs)
+			GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green,
+			                                 FString::Printf(TEXT("Launch %f"), LaunchForce));
+
+		//获取 向量 去除z方向
+		FVector KnockbackForce = ToTarget.GetSafeNormal();
+		KnockbackForce.Z = 0.f;
+		//右手定则
+		const FVector Right = KnockbackForce.RotateAngleAxis(90.f, FVector::UpVector);
+		KnockbackForce = KnockbackForce.RotateAngleAxis(-RotationAngle, Right)*LaunchForce;
+		if (bDrawDebugs)
+		{
+			UWorld* WorldFromContextObject = GEngine->GetWorldFromContextObject(
+				AvatarActor, EGetWorldErrorMode::ReturnNull);
+			DrawDebugDirectionalArrow(WorldFromContextObject, HitCharacterLocation,
+			                          HitCharacterLocation + KnockbackForce, 100.f,
+			                          FColor::Red);
+		}
+		//对角色施加一个瞬时的速度，实现击飞、弹射、跳跃等效果
+		HitCharacter->LaunchCharacter(KnockbackForce, true, true);
+	}
+	return HitActors;
 }

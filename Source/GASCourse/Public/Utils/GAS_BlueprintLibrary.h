@@ -52,5 +52,18 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	static void SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
-	                                    UPARAM(ref) FGameplayEventData& Payload, const FGameplayTag& Tag, float Damage,UObject*OptionalParticleSystem=nullptr);
+	                                    UPARAM(ref) FGameplayEventData& Payload, const FGameplayTag& Tag, float Damage,
+	                                    UObject* OptionalParticleSystem = nullptr);
+	UFUNCTION(BlueprintCallable, Category="Crash|Abilities")
+	static TArray<AActor*> HitBoxOverlapTest(AActor* AvatarActor, float HitBoxRadius, float HitBoxForwardOffset = 0.f,
+	                                         float HitBoxElevationOffset = 0.f, bool bDrawDebugs = false);
+
+	static void DrawHitBoxOverlapDeubgSpheres(const UObject* WorldContextObject,
+	                                          const TArray<FOverlapResult>& FOverlapResults,
+	                                          const FVector& HitBoxLocation, float HitBoxRadius,
+	                                          bool bDrawDebugs = false);
+
+	UFUNCTION(BlueprintCallable, Category="Crash|Abilities")
+	static TArray<AActor*>  ApplyKnockback(AActor* Actor, const TArray<AActor*>& HitActors, float InnerRadius, float OuterRadius,
+	                           float LaunchForceMagnitude,float RotationAngle ,bool bDrawDebugs = false);
 };
