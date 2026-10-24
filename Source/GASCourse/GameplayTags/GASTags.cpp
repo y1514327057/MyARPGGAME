@@ -2,6 +2,8 @@
 
 namespace GASTags
 {
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(NoneTag, "GASTags.NoneTag", "NoneTag")
+
 	namespace SetByCaller
 	{
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Projectile, "GASTags.SetByCaller.Projectile", "Tag For the Projectile")

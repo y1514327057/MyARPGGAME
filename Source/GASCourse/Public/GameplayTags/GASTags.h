@@ -7,6 +7,7 @@
 //声明这个Tag存在
 namespace GASTags
 {
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(NoneTag);
 	namespace SetByCaller
 	{
 		UE_DECLARE_GAMEPLAY_TAG_EXTERN(Projectile);
@@ -28,17 +29,18 @@ namespace GASTags
 	namespace Events
 	{
 		UE_DECLARE_GAMEPLAY_TAG_EXTERN(KillScore);
+
 		namespace Player
 		{
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(HitReact);
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(Death);
 		}
+
 		namespace Enemy
 		{
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(HitReact);
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(EndAttack);
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(MeleeTraceHit);
-			
 		}
 	}
 }

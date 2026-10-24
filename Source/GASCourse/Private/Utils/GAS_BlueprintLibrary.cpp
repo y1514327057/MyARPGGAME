@@ -7,6 +7,7 @@
 #include "AssetTypeCategories.h"
 #include "AbilitiySystem/GAS_AttributeSet.h"
 #include "Characters/GAS_BaseCharacter.h"
+#include "Characters/GAS_EnemyCharacter.h"
 #include "Characters/GAS_PlayerCharacter.h"
 #include "Engine/OverlapResult.h"
 #include "GameplayTags/GASTags.h"
@@ -45,8 +46,8 @@ FName UGAS_BlueprintLibrary::GetHitDirectionName(const EHitDirection& HitDirecti
 	}
 }
 
-FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(const UObject* WorldContextObject,
-	const FVector& Origin, const FName& Tag)
+FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(UObject* WorldContextObject,
+	const FVector& Origin, const FName& Tag,float SearchRange)
 {
 	//找带标签的最近actor
 	TArray<AActor*> ActorsWithTag;
@@ -59,6 +60,12 @@ FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 		AGAS_BaseCharacter* Agas_BaseCharacter = Cast<AGAS_BaseCharacter>(actor);
 		if (!IsValid(Agas_BaseCharacter) || !Agas_BaseCharacter->IsAlive())continue;
 		const float Distance = FVector::Dist(Origin, Agas_BaseCharacter->GetActorLocation());
+		
+		if (AGAS_BaseCharacter* EnemyBaseCharacter=Cast<AGAS_BaseCharacter>(WorldContextObject);IsValid(EnemyBaseCharacter))
+		{
+			if (Distance>EnemyBaseCharacter->SearchRange)continue;
+		}
+		
 		if (Distance < ClosestDistance)
 		{
 			ClosestDistance = Distance;
@@ -74,23 +81,31 @@ FClosestActorWithTagResult UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
 
 void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
                                                     FGameplayEventData& Payload, const FGameplayTag& DamageTag,
-                                                    float Damage, UObject* OptionalParticleSystem)
+                                                    float Damage, const FGameplayTag& OverrideTag,
+                                                    UObject* OptionalParticleSystem)
 {
-	AGAS_PlayerCharacter* PlayerCharacter = Cast<AGAS_PlayerCharacter>(Target);
-	if (!PlayerCharacter)return;
-	if (!PlayerCharacter->IsAlive())return;
-	UGAS_AttributeSet* Attributes = Cast<UGAS_AttributeSet>(PlayerCharacter->GetAttributeSet());
-	if (!Attributes)return;
-
-	const bool bLethal = Attributes->GetHealth() - Damage <= 0.0f;
-	//HitReact Or Death
-	const FGameplayTag EventTag = bLethal ? GASTags::Events::Player::Death : GASTags::Events::Player::HitReact;
-
+	AGAS_BaseCharacter* BaseCharacter = Cast<AGAS_BaseCharacter>(Target);
+	if (!BaseCharacter)return;
+	if (!BaseCharacter->IsAlive())return;
+	FGameplayTag EventTag;
+	if (!OverrideTag.MatchesTagExact(GASTags::NoneTag))
+	{
+		EventTag = OverrideTag;
+	}
+	else
+	{
+		//受击/死亡Tag
+		UGAS_AttributeSet* Attributes = Cast<UGAS_AttributeSet>(BaseCharacter->GetAttributeSet());
+		if (!Attributes)return;
+		const bool bLethal = Attributes->GetHealth() - Damage <= 0.0f;
+		EventTag = bLethal ? GASTags::Events::Player::Death : GASTags::Events::Player::HitReact;
+	}
+	//粒子系统
 	Payload.OptionalObject = OptionalParticleSystem;
 
-	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerCharacter, EventTag, Payload);
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(BaseCharacter, EventTag, Payload);
 
-	UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();
+	UAbilitySystemComponent* TargetASC = BaseCharacter->GetAbilitySystemComponent();
 	if (!TargetASC)return;
 	FGameplayEffectContextHandle GameplayEffectContextHandle = TargetASC->MakeEffectContext();
 	FGameplayEffectSpecHandle GameplayEffectSpecHandle = TargetASC->MakeOutgoingSpec(
@@ -98,6 +113,18 @@ void UGAS_BlueprintLibrary::SendDamageEventToPlayer(AActor* Target, const TSubcl
 
 	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(GameplayEffectSpecHandle, DamageTag, -Damage);
 	TargetASC->ApplyGameplayEffectSpecToSelf(*GameplayEffectSpecHandle.Data.Get());
+}
+
+void UGAS_BlueprintLibrary::SendDamageEventToPlayers(TArray<AActor*> Targets,
+                                                     const TSubclassOf<UGameplayEffect>& DamageEffect,
+                                                     FGameplayEventData& Payload, const FGameplayTag& Tag,
+                                                     float Damage, const FGameplayTag& OverrideTag,
+                                                     UObject* OptionalParticleSystem)
+{
+	for (AActor* Target : Targets)
+	{
+		SendDamageEventToPlayer(Target, DamageEffect, Payload, Tag, Damage, OverrideTag, OptionalParticleSystem);
+	}
 }
 
 TArray<AActor*> UGAS_BlueprintLibrary::HitBoxOverlapTest(AActor* AvatarActor, float HitBoxRadius,
@@ -205,7 +232,7 @@ TArray<AActor*> UGAS_BlueprintLibrary::ApplyKnockback(AActor* AvatarActor, const
 		KnockbackForce.Z = 0.f;
 		//右手定则
 		const FVector Right = KnockbackForce.RotateAngleAxis(90.f, FVector::UpVector);
-		KnockbackForce = KnockbackForce.RotateAngleAxis(-RotationAngle, Right)*LaunchForce;
+		KnockbackForce = KnockbackForce.RotateAngleAxis(-RotationAngle, Right) * LaunchForce;
 		if (bDrawDebugs)
 		{
 			UWorld* WorldFromContextObject = GEngine->GetWorldFromContextObject(
@@ -213,6 +240,11 @@ TArray<AActor*> UGAS_BlueprintLibrary::ApplyKnockback(AActor* AvatarActor, const
 			DrawDebugDirectionalArrow(WorldFromContextObject, HitCharacterLocation,
 			                          HitCharacterLocation + KnockbackForce, 100.f,
 			                          FColor::Red);
+		}
+		if (AGAS_EnemyCharacter* Agas_EnemyCharacter = Cast<AGAS_EnemyCharacter>(HitCharacter); IsValid(
+			Agas_EnemyCharacter))
+		{
+			Agas_EnemyCharacter->StopMovementUntilLaunched();
 		}
 		//对角色施加一个瞬时的速度，实现击飞、弹射、跳跃等效果
 		HitCharacter->LaunchCharacter(KnockbackForce, true, true);

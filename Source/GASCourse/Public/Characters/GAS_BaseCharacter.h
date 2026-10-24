@@ -48,14 +48,17 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Crash|Attributes")
 	void ResetAttribute();
-	
+
 	UFUNCTION(BlueprintImplementableEvent)
 	void RotateToTarget(AActor* RotateTarget);
+	
+	UPROPERTY(EditAnywhere,Category="Crash|AI")
+	float SearchRange{1000.f};
 	
 protected:
 	void GiveStartupAbilities();
 	void InitializeAttributes() const;
-	
+
 	//响应生命值变化的回调函数
 	void OnHealthChanged(const FOnAttributeChangeData& AttributeChangeData);
 	//处理角色死亡的可拓展逻辑
@@ -72,8 +75,8 @@ private:
 	//恢复属性
 	UPROPERTY(EditDefaultsOnly, Category="Crash|Effect")
 	TSubclassOf<UGameplayEffect> ResetAttributesEffect;
-	
-	
-	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess="true"),Replicated)
+
+
+	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess="true"), Replicated)
 	bool bAlive = true;
 };

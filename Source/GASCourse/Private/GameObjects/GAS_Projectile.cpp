@@ -35,7 +35,7 @@ void AGAS_Projectile::NotifyActorBeginOverlap(AActor* OtherActor)
 	Payload.Instigator = GetOwner();
 	Payload.Target = PlayerCharacter;
 	UGAS_BlueprintLibrary::SendDamageEventToPlayer(PlayerCharacter, DamageEffect, Payload,
-	                                               GASTags::SetByCaller::Projectile, Damage);
+	                                               GASTags::SetByCaller::Projectile, Damage, GASTags::NoneTag);
 	//Apply GameEffect
 	// FGameplayEffectContextHandle GameplayEffectContextHandle = AbilitySystemComponent->MakeEffectContext();
 	// FGameplayEffectSpecHandle GameplayEffectSpecHandle = AbilitySystemComponent->MakeOutgoingSpec(

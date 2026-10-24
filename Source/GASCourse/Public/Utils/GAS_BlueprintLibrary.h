@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayTags/GASTags.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "GAS_BlueprintLibrary.generated.h"
 
@@ -47,13 +48,19 @@ public:
 
 
 	UFUNCTION(BlueprintCallable)
-	static FClosestActorWithTagResult FindClosestActorWithTagResult(const UObject* WorldContextObject,
-	                                                                const FVector& Origin, const FName& Tag);
+	static FClosestActorWithTagResult FindClosestActorWithTagResult(UObject* WorldContextObject,
+	                                                                const FVector& Origin, const FName& Tag,float SearchRange);
 
 	UFUNCTION(BlueprintCallable)
 	static void SendDamageEventToPlayer(AActor* Target, const TSubclassOf<UGameplayEffect>& DamageEffect,
 	                                    UPARAM(ref) FGameplayEventData& Payload, const FGameplayTag& Tag, float Damage,
+	                                    const FGameplayTag& OverrideTag,
 	                                    UObject* OptionalParticleSystem = nullptr);
+	UFUNCTION(BlueprintCallable)
+	static void SendDamageEventToPlayers(TArray<AActor*> Targets, const TSubclassOf<UGameplayEffect>& DamageEffect,
+	                                     UPARAM(ref) FGameplayEventData& Payload, const FGameplayTag& Tag, float Damage,
+	                                     const FGameplayTag& OverrideTag,
+	                                     UObject* OptionalParticleSystem = nullptr);
 	UFUNCTION(BlueprintCallable, Category="Crash|Abilities")
 	static TArray<AActor*> HitBoxOverlapTest(AActor* AvatarActor, float HitBoxRadius, float HitBoxForwardOffset = 0.f,
 	                                         float HitBoxElevationOffset = 0.f, bool bDrawDebugs = false);
@@ -64,6 +71,7 @@ public:
 	                                          bool bDrawDebugs = false);
 
 	UFUNCTION(BlueprintCallable, Category="Crash|Abilities")
-	static TArray<AActor*>  ApplyKnockback(AActor* Actor, const TArray<AActor*>& HitActors, float InnerRadius, float OuterRadius,
-	                           float LaunchForceMagnitude,float RotationAngle ,bool bDrawDebugs = false);
+	static TArray<AActor*> ApplyKnockback(AActor* Actor, const TArray<AActor*>& HitActors, float InnerRadius,
+	                                      float OuterRadius,
+	                                      float LaunchForceMagnitude, float RotationAngle, bool bDrawDebugs = false);
 };

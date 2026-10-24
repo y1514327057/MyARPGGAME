@@ -59,7 +59,10 @@ void UGAS_SearchForTarget::StartSearch()
 
 void UGAS_SearchForTarget::EndAttackEventReceived(FGameplayEventData Payload)
 {
-	StartSearch();
+	if (OwningEnemy.IsValid() && !OwningEnemy->bIsBeingLaunched)
+	{
+		StartSearch();
+	}
 }
 
 void UGAS_SearchForTarget::Search()
@@ -67,10 +70,10 @@ void UGAS_SearchForTarget::Search()
 	// 必须放在函数最前面。
 	// bSearchScheduled = false;
 	SearchForTargetEventTask = nullptr;
-
+	if (!OwningEnemy.IsValid())return;
 	FVector SearchOrigin = GetAvatarActorFromActorInfo()->GetActorLocation();
 	FClosestActorWithTagResult FindClosestActorWithTagResult = UGAS_BlueprintLibrary::FindClosestActorWithTagResult(
-		this, SearchOrigin, GASCourseTags::Player);
+		GetAvatarActorFromActorInfo(), SearchOrigin, GASCourseTags::Player, OwningEnemy->SearchRange);
 	TargetBaseCharacter = Cast<AGAS_BaseCharacter>(FindClosestActorWithTagResult.Actor);
 	if (!TargetBaseCharacter.IsValid())
 	{

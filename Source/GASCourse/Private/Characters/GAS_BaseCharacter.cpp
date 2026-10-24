@@ -4,6 +4,7 @@
 #include "GASCourse/Public/Characters/GAS_BaseCharacter.h"
 
 #include "AbilitySystemComponent.h"
+#include "AIController.h"
 #include "GameplayAbilitySpec.h"
 #include "AbilitiySystem/Abilities/Enemy/GAS_SearchForTarget.h"
 #include "Net/UnrealNetwork.h"
@@ -29,12 +30,14 @@ void AGAS_BaseCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProper
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, bAlive);
+
 }
 
 UAbilitySystemComponent* AGAS_BaseCharacter::GetAbilitySystemComponent() const
 {
 	return nullptr;
 }
+
 
 
 void AGAS_BaseCharacter::GiveStartupAbilities()
@@ -88,7 +91,7 @@ void AGAS_BaseCharacter::HandleDeath()
 }
 
 void AGAS_BaseCharacter::HandleRespawn()
-{ 
+{
 	UE_LOG(LogTemp, Warning, TEXT("HandleRespawn called"));
 	bAlive = true;
 }
